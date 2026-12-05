@@ -1,0 +1,1023 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>領息與複利成長模擬器｜專屬存股理財試算</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Chart.js 視覺化圖表庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- 引入 Google Fonts Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              850: '#0F1C36',
+              900: '#0A1326',
+              950: '#060C18',
+            },
+            gold: {
+              400: '#FBBF24',
+              500: '#D97706',
+              600: '#B45309',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* 自訂滑桿樣式，提升手機觸控與視覺質感 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #E2E8F0;
+      border-radius: 999px;
+      outline: none;
+      transition: background 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0F1C36;
+      border: 3px solid #F59E0B;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 28, 54, 0.3);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover,
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+      background: #1E3A8A;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0F1C36;
+      border: 3px solid #F59E0B;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(15, 28, 54, 0.3);
+      transition: transform 0.15s ease;
+    }
+
+    /* 隱藏數字輸入框預設上下箭頭，保持版面乾淨 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* 平滑捲動與表格細節 */
+    html {
+      scroll-behavior: smooth;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-amber-200 selection:text-navy-900">
+
+  <!-- 頂部品牌標題列（深藍金融科技質感） -->
+  <header class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-850 text-white shadow-lg border-b border-amber-500/30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold tracking-wide mb-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          存股族專屬理財規劃工具
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+          領息與複利成長模擬器
+        </h1>
+        <p class="text-slate-300 text-xs sm:text-sm mt-1">
+          探索定期定額與「股息再投入」的時間複利威力，打造您的被動現金流
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start sm:self-center">
+        <button id="resetBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-white/10">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          重設預設值
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區塊 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- 核心 KPI 摘要卡片區（手機 2 欄、桌機 4 欄） -->
+    <section aria-label="試算結果摘要" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+      <!-- 卡片 1：期末總資產價值 -->
+      <div class="bg-gradient-to-br from-navy-900 to-navy-850 text-white rounded-2xl p-4 sm:p-5 shadow-md border border-navy-850 relative overflow-hidden">
+        <div class="absolute -right-4 -top-4 w-20 h-20 rounded-full bg-amber-400/10 pointer-events-none"></div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-300" id="kpiTotalAssetLabel">期末總資產 (股息再投入)</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-amber-400/20 text-amber-300" id="kpiTotalMultiple">總報酬 +0%</span>
+        </div>
+        <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-amber-400 tabular-nums tracking-tight" id="kpiTotalAsset">
+          $0
+        </div>
+        <p class="text-xs text-slate-400 mt-1.5 tabular-nums" id="kpiPrincipalSub">
+          累積投入本金：$0
+        </p>
+      </div>
+
+      <!-- 卡片 2：平均每月加薪金額（存股族最有感指標） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80 relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">期末平均每月加薪</span>
+          <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums tracking-tight" id="kpiMonthlyDividend">
+          $0 <span class="text-sm font-normal text-slate-500">/月</span>
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5 tabular-nums" id="kpiAnnualDividend">
+          期末預估年領股息：$0
+        </p>
+      </div>
+
+      <!-- 卡片 3：複利價差紅利（股息再投入 vs 領現金） -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600">股息再投入複利紅利</span>
+          <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-navy-900 tabular-nums tracking-tight" id="kpiCompoundBonus">
+          +$0
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5" id="kpiCompoundBonusDesc">
+          相較於每年領出現金花用的多賺資產
+        </p>
+      </div>
+
+      <!-- 卡片 4：累積總領息 / 現金流總覽 -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-slate-600" id="kpiCashModeLabel">領現金模式期末資產</span>
+          <span class="p-1.5 rounded-lg bg-blue-50 text-blue-600">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+          </span>
+        </div>
+        <div class="mt-2.5 text-2xl sm:text-3xl font-extrabold text-slate-700 tabular-nums tracking-tight" id="kpiCashModeAsset">
+          $0
+        </div>
+        <p class="text-xs text-slate-500 mt-1.5 tabular-nums" id="kpiCashModeDivTotal">
+          期間累積已領現金股息：$0
+        </p>
+      </div>
+    </section>
+
+    <!-- 主要互動操作區：左側控制面板 + 右側圖表視覺化 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 左側：參數調整面板 (佔 5 欄) -->
+      <section aria-label="投資參數設定" class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6 space-y-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+          <h2 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+            <span class="w-1.5 h-5 bg-amber-500 rounded-full"></span>
+            設定您的存股計畫
+          </h2>
+          <span class="text-xs text-slate-400">滑動即時試算</span>
+        </div>
+
+        <!-- 關鍵模式切換開關：股息再投入 vs 股息領出現金 -->
+        <div class="bg-slate-100/90 p-1.5 rounded-xl border border-slate-200/70">
+          <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="股息處理模式">
+            <button type="button" id="modeReinvestBtn" class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm bg-navy-900 text-white flex flex-col items-center justify-center">
+              <span>股息再投入</span>
+              <span class="text-[11px] font-normal text-amber-300 mt-0.5">複利滾雪球模式</span>
+            </button>
+            <button type="button" id="modeCashBtn" class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-navy-900 flex flex-col items-center justify-center">
+              <span>股息領出現金</span>
+              <span class="text-[11px] font-normal text-slate-400 mt-0.5">領息花用模式</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1. 初始投入本金 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="initialPrincipalInput" class="text-sm font-semibold text-slate-700">初始投入本金</label>
+            <div class="flex items-center bg-slate-50 border border-slate-300 focus-within:border-navy-900 focus-within:ring-2 focus-within:ring-navy-900/10 rounded-xl px-3 py-1.5">
+              <span class="text-xs text-slate-400 mr-1">NT$</span>
+              <input type="number" id="initialPrincipalInput" value="100000" min="0" max="5000000" step="10000"
+                class="w-24 sm:w-28 text-right font-bold text-navy-900 bg-transparent outline-none text-sm sm:text-base tabular-nums" />
+            </div>
+          </div>
+          <input type="range" id="initialPrincipalRange" value="100000" min="0" max="5000000" step="50000" aria-label="初始投入本金滑桿" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>0 元</span>
+            <span>250 萬</span>
+            <span>500 萬</span>
+          </div>
+        </div>
+
+        <!-- 2. 每月定期定額金額 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="monthlyContributionInput" class="text-sm font-semibold text-slate-700">每月定期定額</label>
+            <div class="flex items-center bg-slate-50 border border-slate-300 focus-within:border-navy-900 focus-within:ring-2 focus-within:ring-navy-900/10 rounded-xl px-3 py-1.5">
+              <span class="text-xs text-slate-400 mr-1">NT$</span>
+              <input type="number" id="monthlyContributionInput" value="10000" min="1000" max="200000" step="1000"
+                class="w-24 sm:w-28 text-right font-bold text-navy-900 bg-transparent outline-none text-sm sm:text-base tabular-nums" />
+            </div>
+          </div>
+          <input type="range" id="monthlyContributionRange" value="10000" min="1000" max="200000" step="1000" aria-label="每月定期定額滑桿" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>1,000 元</span>
+            <span>10 萬</span>
+            <span>20 萬</span>
+          </div>
+        </div>
+
+        <!-- 3. 投資年限 -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="yearsInput" class="text-sm font-semibold text-slate-700">持續投資年限</label>
+            <div class="flex items-center bg-slate-50 border border-slate-300 focus-within:border-navy-900 focus-within:ring-2 focus-within:ring-navy-900/10 rounded-xl px-3 py-1.5">
+              <input type="number" id="yearsInput" value="15" min="1" max="40" step="1"
+                class="w-16 text-right font-bold text-navy-900 bg-transparent outline-none text-sm sm:text-base tabular-nums" />
+              <span class="text-xs text-slate-500 ml-1.5 font-medium">年</span>
+            </div>
+          </div>
+          <input type="range" id="yearsRange" value="15" min="1" max="40" step="1" aria-label="投資年限滑桿" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>1 年</span>
+            <span>20 年</span>
+            <span>40 年</span>
+          </div>
+        </div>
+
+        <!-- 4. 年化配息率 + 快速 ETF 類型預設按鈕 -->
+        <div class="space-y-2.5 pt-1 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label for="dividendYieldInput" class="text-sm font-semibold text-slate-700">預估年化配息率</label>
+            <div class="flex items-center bg-amber-50/70 border border-amber-300 focus-within:border-amber-500 rounded-xl px-3 py-1.5">
+              <input type="number" id="dividendYieldInput" value="6.0" min="0" max="15" step="0.1"
+                class="w-16 text-right font-bold text-amber-700 bg-transparent outline-none text-sm sm:text-base tabular-nums" />
+              <span class="text-xs text-amber-700 ml-1 font-bold">%</span>
+            </div>
+          </div>
+          <input type="range" id="dividendYieldRange" value="6.0" min="0" max="15" step="0.1" aria-label="年化配息率滑桿" />
+          
+          <!-- 快速標的類型預設按鈕 -->
+          <div class="pt-1">
+            <span class="text-[11px] text-slate-400 block mb-1.5">一鍵套用常見 ETF 參考情境（配息率 / 資本利得）：</span>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" data-yield="8.0" data-growth="2.0" class="preset-btn py-2 px-2 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/60 active:scale-95 text-center transition">
+                <div class="text-xs font-bold text-navy-900">高股息型</div>
+                <div class="text-[11px] text-amber-600 font-semibold">息 8% / 價 2%</div>
+              </button>
+              <button type="button" data-yield="3.0" data-growth="6.0" class="preset-btn py-2 px-2 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/60 active:scale-95 text-center transition">
+                <div class="text-xs font-bold text-navy-900">市值成長型</div>
+                <div class="text-[11px] text-blue-600 font-semibold">息 3% / 價 6%</div>
+              </button>
+              <button type="button" data-yield="5.0" data-growth="1.5" class="preset-btn py-2 px-2 rounded-xl border border-slate-200 hover:border-amber-500 hover:bg-amber-50/60 active:scale-95 text-center transition">
+                <div class="text-xs font-bold text-navy-900">穩健債券型</div>
+                <div class="text-[11px] text-emerald-600 font-semibold">息 5% / 價 1.5%</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 年化股價資本利得成長率 -->
+        <div class="space-y-2 pt-1 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label for="capitalGrowthInput" class="text-sm font-semibold text-slate-700">年化股價成長率 (資本利得)</label>
+            <div class="flex items-center bg-slate-50 border border-slate-300 focus-within:border-navy-900 rounded-xl px-3 py-1.5">
+              <input type="number" id="capitalGrowthInput" value="3.0" min="-5" max="15" step="0.1"
+                class="w-16 text-right font-bold text-navy-900 bg-transparent outline-none text-sm sm:text-base tabular-nums" />
+              <span class="text-xs text-slate-500 ml-1 font-bold">%</span>
+            </div>
+          </div>
+          <input type="range" id="capitalGrowthRange" value="3.0" min="-5" max="15" step="0.1" aria-label="年化股價成長率滑桿" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>-5% (保守)</span>
+            <span>+5%</span>
+            <span>+15% (積極)</span>
+          </div>
+        </div>
+
+        <!-- 營業員互動 CTA：一鍵複製試算結果傳送 LINE -->
+        <div class="pt-2">
+          <button type="button" id="copySummaryBtn" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-navy-900 to-navy-850 hover:from-navy-850 hover:to-blue-950 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 border border-amber-400/30">
+            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            一鍵複製試算結果，傳 LINE 討論標的
+          </button>
+          <p class="text-[11px] text-center text-slate-400 mt-2">
+            複製後可直接貼上 LINE 對話框，讓我為您篩選符合條件的 ETF 標的！
+          </p>
+        </div>
+      </section>
+
+      <!-- 右側：互動視覺化圖表區 (佔 7 欄) -->
+      <section aria-label="資產與股息視覺化圖表" class="lg:col-span-7 space-y-6">
+        
+        <!-- 圖表 1：資產累積曲線對比 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-navy-900">資產累積成長曲線對比</h3>
+              <p class="text-xs text-slate-500">比較「股息再投入」、「股息領現金」與「累積投入本金」的長期差距</p>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 self-start">
+              點擊或滑動查看年度明細
+            </span>
+          </div>
+          <!-- 響應式圖表容器 -->
+          <div class="relative w-full h-64 sm:h-80">
+            <canvas id="assetGrowthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- 圖表 2：年度領息現金流滾雪球 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-navy-900">每年領息現金流成長圖</h3>
+              <p class="text-xs text-slate-500" id="dividendChartSubtitle">目前顯示：股息再投入模式下，每年預估可領取的股息金額</p>
+            </div>
+            <div class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg self-start tabular-nums" id="dividendGrowthBadge">
+              第 1 年 vs 期末成長 0 倍
+            </div>
+          </div>
+          <div class="relative w-full h-56 sm:h-64">
+            <canvas id="dividendFlowChart"></canvas>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- 可收合／展開的年度明細表 -->
+    <section aria-label="逐年試算明細表" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+      <button type="button" id="toggleTableBtn" aria-expanded="false" class="w-full px-5 sm:px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50/80 transition">
+        <div class="flex items-center gap-2.5">
+          <span class="w-1.5 h-5 bg-navy-900 rounded-full"></span>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-navy-900">逐年資產與領息試算明細表</h3>
+            <p class="text-xs text-slate-500">點擊展開查看每一年本金、股息與資產累積細節（依目前選擇模式顯示）</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-navy-900 bg-slate-100 px-3 py-1.5 rounded-xl">
+          <span id="toggleTableText">展開明細</span>
+          <svg id="toggleTableIcon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </div>
+      </button>
+
+      <div id="tableContainer" class="hidden border-t border-slate-200">
+        <div class="overflow-x-auto max-h-96">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-100 sticky top-0 z-10 text-xs font-bold text-slate-600 uppercase tracking-wider">
+              <tr>
+                <th class="py-3 px-4 sm:px-6">年度</th>
+                <th class="py-3 px-4 text-right">累積投入本金</th>
+                <th class="py-3 px-4 text-right">當年預估領息</th>
+                <th class="py-3 px-4 text-right">月均被動收入</th>
+                <th class="py-3 px-4 sm:px-6 text-right">期末總資產</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm tabular-nums">
+              <!-- 由 JavaScript 動態生成 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 台灣證券法規標準警語 -->
+    <footer class="bg-slate-100/90 rounded-2xl p-4 sm:p-5 border border-slate-200/80 text-xs text-slate-500 leading-relaxed space-y-1.5">
+      <div class="font-bold text-slate-700 flex items-center gap-1.5">
+        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+        重要投資風險與法規聲明
+      </div>
+      <p>
+        1. 本試算工具採用固定年化配息率與股價成長率進行複利推估，<strong>僅供理財規劃與投資教育參考，不代表任何金融商品之未來績效保證</strong>。實際投資市場價格會隨景氣波動，ETF 每次配息率亦可能隨成分股股利政策調整而有所變動。
+      </p>
+      <p>
+        2. 試算結果尚未扣除交易手續費、證券交易稅、二代健保補充保費及所得稅等相關稅費成本。
+      </p>
+      <p>
+        3. <strong>投資一定有風險，基金及 ETF 投資有賺有賠，申購前應詳閱公開說明書。</strong>若需進一步資產配置建議或標的諮詢，歡迎隨時聯繫您的專屬證券營業員。
+      </p>
+    </footer>
+
+  </main>
+
+  <!-- 複製成功提示 Toast 訊息框（不使用 alert()） -->
+  <div id="toastNotification" role="status" aria-live="polite" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-navy-900 text-white px-5 py-3 rounded-2xl shadow-xl border border-amber-400/40 flex items-center gap-2.5 text-sm font-medium whitespace-nowrap">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toastMessage">已複製試算摘要！可直接貼上 LINE 傳送</span>
+    </div>
+  </div>
+
+  <!-- 核心試算邏輯與圖表互動腳本 -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 1. 狀態管理與預設參數
+      // ==========================================
+      const DEFAULT_STATE = {
+        initialPrincipal: 100000,   // 初始本金 10 萬
+        monthlyContribution: 10000, // 每月定期定額 1 萬
+        years: 15,                  // 投資年限 15 年
+        dividendYield: 6.0,         // 年化配息率 6.0%
+        capitalGrowth: 3.0,         // 年化股價成長率 3.0%
+        reinvest: true              // true: 股息再投入, false: 股息領出現金
+      };
+
+      let state = { ...DEFAULT_STATE };
+      let assetChart = null;
+      let dividendChart = null;
+      let toastTimeout = null;
+
+      // ==========================================
+      // 2. DOM 元素快取
+      // ==========================================
+      const els = {
+        // 輸入與滑桿
+        initialInput: document.getElementById('initialPrincipalInput'),
+        initialRange: document.getElementById('initialPrincipalRange'),
+        monthlyInput: document.getElementById('monthlyContributionInput'),
+        monthlyRange: document.getElementById('monthlyContributionRange'),
+        yearsInput: document.getElementById('yearsInput'),
+        yearsRange: document.getElementById('yearsRange'),
+        yieldInput: document.getElementById('dividendYieldInput'),
+        yieldRange: document.getElementById('dividendYieldRange'),
+        growthInput: document.getElementById('capitalGrowthInput'),
+        growthRange: document.getElementById('capitalGrowthRange'),
+
+        // 模式按鈕與操作按鈕
+        modeReinvestBtn: document.getElementById('modeReinvestBtn'),
+        modeCashBtn: document.getElementById('modeCashBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        copySummaryBtn: document.getElementById('copySummaryBtn'),
+
+        // KPI 卡片
+        kpiTotalAssetLabel: document.getElementById('kpiTotalAssetLabel'),
+        kpiTotalMultiple: document.getElementById('kpiTotalMultiple'),
+        kpiTotalAsset: document.getElementById('kpiTotalAsset'),
+        kpiPrincipalSub: document.getElementById('kpiPrincipalSub'),
+        kpiMonthlyDividend: document.getElementById('kpiMonthlyDividend'),
+        kpiAnnualDividend: document.getElementById('kpiAnnualDividend'),
+        kpiCompoundBonus: document.getElementById('kpiCompoundBonus'),
+        kpiCashModeLabel: document.getElementById('kpiCashModeLabel'),
+        kpiCashModeAsset: document.getElementById('kpiCashModeAsset'),
+        kpiCashModeDivTotal: document.getElementById('kpiCashModeDivTotal'),
+
+        // 圖表副標與明細表
+        dividendChartSubtitle: document.getElementById('dividendChartSubtitle'),
+        dividendGrowthBadge: document.getElementById('dividendGrowthBadge'),
+        toggleTableBtn: document.getElementById('toggleTableBtn'),
+        toggleTableText: document.getElementById('toggleTableText'),
+        toggleTableIcon: document.getElementById('toggleTableIcon'),
+        tableContainer: document.getElementById('tableContainer'),
+        scheduleTableBody: document.getElementById('scheduleTableBody'),
+
+        // Toast 提示
+        toastNotification: document.getElementById('toastNotification'),
+        toastMessage: document.getElementById('toastMessage')
+      };
+
+      // ==========================================
+      // 3. 金額格式化工具函式
+      // ==========================================
+      function formatCurrency(num) {
+        const val = Math.round(num);
+        return 'NT$ ' + val.toLocaleString('zh-TW');
+      }
+
+      function formatShortCurrency(num) {
+        if (num >= 100000000) {
+          return (num / 100000000).toFixed(2) + ' 億';
+        }
+        if (num >= 10000) {
+          return Math.round(num / 10000).toLocaleString('zh-TW') + ' 萬';
+        }
+        return Math.round(num).toLocaleString('zh-TW') + ' 元';
+      }
+
+      // ==========================================
+      // 4. 核心複利與配息模擬計算引擎 (按月精算)
+      // ==========================================
+      function runSimulation() {
+        const { initialPrincipal, monthlyContribution, years, dividendYield, capitalGrowth } = state;
+
+        // 將年化報酬換算為等效月報酬率
+        const monthlyCapitalRate = Math.pow(1 + capitalGrowth / 100, 1 / 12) - 1;
+        const monthlyDividendRate = (dividendYield / 100) / 12;
+
+        let principal = initialPrincipal;
+        let assetReinvest = initialPrincipal;
+        let assetCash = initialPrincipal;
+        let cumulativeCashDividend = 0;
+
+        const labels = ['第 0 年'];
+        const principalSeries = [principal];
+        const reinvestAssetSeries = [assetReinvest];
+        const cashAssetSeries = [assetCash];
+        const annualReinvestDivSeries = [0];
+        const annualCashDivSeries = [0];
+        const yearlyRecords = [];
+
+        for (let year = 1; year <= years; year++) {
+          let yearDivReinvest = 0;
+          let yearDivCash = 0;
+
+          for (let m = 1; m <= 12; m++) {
+            // 每月初定期定額投入
+            principal += monthlyContribution;
+            assetReinvest += monthlyContribution;
+            assetCash += monthlyContribution;
+
+            // 1. 股息再投入模式：資本利得 + 配息滾入本金
+            const mDivReinvest = assetReinvest * monthlyDividendRate;
+            yearDivReinvest += mDivReinvest;
+            assetReinvest = assetReinvest * (1 + monthlyCapitalRate) + mDivReinvest;
+
+            // 2. 領出現金模式：僅享資本利得，配息領出不滾入
+            const mDivCash = assetCash * monthlyDividendRate;
+            yearDivCash += mDivCash;
+            cumulativeCashDividend += mDivCash;
+            assetCash = assetCash * (1 + monthlyCapitalRate);
+          }
+
+          labels.push(`第 ${year} 年`);
+          principalSeries.push(principal);
+          reinvestAssetSeries.push(assetReinvest);
+          cashAssetSeries.push(assetCash);
+          annualReinvestDivSeries.push(yearDivReinvest);
+          annualCashDivSeries.push(yearDivCash);
+
+          yearlyRecords.push({
+            year,
+            principal,
+            assetReinvest,
+            assetCash,
+            yearDivReinvest,
+            yearDivCash,
+            cumulativeCashDividend
+          });
+        }
+
+        return {
+          labels,
+          principalSeries,
+          reinvestAssetSeries,
+          cashAssetSeries,
+          annualReinvestDivSeries,
+          annualCashDivSeries,
+          yearlyRecords,
+          finalPrincipal: principal,
+          finalAssetReinvest: assetReinvest,
+          finalAssetCash: assetCash,
+          finalAnnualDivReinvest: annualReinvestDivSeries[years] || 0,
+          finalAnnualDivCash: annualCashDivSeries[years] || 0,
+          cumulativeCashDividend
+        };
+      }
+
+      // ==========================================
+      // 5. 更新畫面 KPI、圖表與年度明細表
+      // ==========================================
+      function updateUI() {
+        const sim = runSimulation();
+        const isReinvest = state.reinvest;
+
+        // 切換按鈕視覺樣式
+        if (isReinvest) {
+          els.modeReinvestBtn.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm bg-navy-900 text-white flex flex-col items-center justify-center';
+          els.modeReinvestBtn.querySelector('span:last-child').className = 'text-[11px] font-normal text-amber-300 mt-0.5';
+          els.modeCashBtn.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-navy-900 flex flex-col items-center justify-center';
+          els.modeCashBtn.querySelector('span:last-child').className = 'text-[11px] font-normal text-slate-400 mt-0.5';
+        } else {
+          els.modeCashBtn.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all shadow-sm bg-navy-900 text-white flex flex-col items-center justify-center';
+          els.modeCashBtn.querySelector('span:last-child').className = 'text-[11px] font-normal text-amber-300 mt-0.5';
+          els.modeReinvestBtn.className = 'py-2.5 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-600 hover:text-navy-900 flex flex-col items-center justify-center';
+          els.modeReinvestBtn.querySelector('span:last-child').className = 'text-[11px] font-normal text-slate-400 mt-0.5';
+        }
+
+        // KPI 數值計算
+        const activeAsset = isReinvest ? sim.finalAssetReinvest : sim.finalAssetCash;
+        const activeAnnualDiv = isReinvest ? sim.finalAnnualDivReinvest : sim.finalAnnualDivCash;
+        const monthlySalary = activeAnnualDiv / 12;
+        const totalReturnRate = sim.finalPrincipal > 0
+          ? (((activeAsset + (isReinvest ? 0 : sim.cumulativeCashDividend) - sim.finalPrincipal) / sim.finalPrincipal) * 100)
+          : 0;
+        const compoundBonus = Math.max(0, sim.finalAssetReinvest - sim.finalAssetCash);
+
+        // 更新 KPI 卡片內容
+        els.kpiTotalAssetLabel.textContent = isReinvest ? '期末總資產 (股息再投入)' : '期末股票資產 (不含已領息)';
+        els.kpiTotalMultiple.textContent = `總報酬 ${totalReturnRate >= 0 ? '+' : ''}${totalReturnRate.toFixed(1)}%`;
+        els.kpiTotalAsset.textContent = formatCurrency(activeAsset);
+        els.kpiPrincipalSub.textContent = `累積投入本金：${formatCurrency(sim.finalPrincipal)}`;
+
+        els.kpiMonthlyDividend.innerHTML = `${formatCurrency(monthlySalary)} <span class="text-sm font-normal text-slate-500">/月</span>`;
+        els.kpiAnnualDividend.textContent = `期末預估年領股息：${formatCurrency(activeAnnualDiv)}`;
+
+        els.kpiCompoundBonus.textContent = `+${formatCurrency(compoundBonus)}`;
+        els.kpiCashModeLabel.textContent = isReinvest ? '若改領現金期末股票資產' : '股息再投入期末總資產';
+        els.kpiCashModeAsset.textContent = formatCurrency(isReinvest ? sim.finalAssetCash : sim.finalAssetReinvest);
+        els.kpiCashModeDivTotal.textContent = `領現金模式累積已領息：${formatCurrency(sim.cumulativeCashDividend)}`;
+
+        // 更新年度領息副標與倍數徽章
+        const activeDivSeries = isReinvest ? sim.annualReinvestDivSeries : sim.annualCashDivSeries;
+        const firstYearDiv = activeDivSeries[1] || 0;
+        const lastYearDiv = activeDivSeries[state.years] || 0;
+        const growthMultiple = firstYearDiv > 0 ? (lastYearDiv / firstYearDiv).toFixed(1) : '0.0';
+
+        els.dividendChartSubtitle.textContent = isReinvest
+          ? '目前顯示：股息再投入模式下，每年預估可領取的股息金額'
+          : '目前顯示：股息領出現金模式下，每年預估可領取的股息金額';
+        els.dividendGrowthBadge.textContent = `第 1 年 vs 期末成長 ${growthMultiple} 倍`;
+
+        // 更新圖表與表格
+        renderCharts(sim);
+        renderTable(sim);
+      }
+
+      // ==========================================
+      // 6. Chart.js 雙圖表繪製與動態更新
+      // ==========================================
+      function renderCharts(sim) {
+        const activeDivData = state.reinvest
+          ? sim.annualReinvestDivSeries.slice(1)
+          : sim.annualCashDivSeries.slice(1);
+        const yearLabelsOnly = sim.labels.slice(1);
+
+        // 圖表 1：資產累積曲線
+        const assetCtx = document.getElementById('assetGrowthChart').getContext('2d');
+        if (assetChart) {
+          assetChart.data.labels = sim.labels;
+          assetChart.data.datasets[0].data = sim.reinvestAssetSeries;
+          assetChart.data.datasets[1].data = sim.cashAssetSeries;
+          assetChart.data.datasets[2].data = sim.principalSeries;
+          assetChart.update();
+        } else {
+          assetChart = new Chart(assetCtx, {
+            type: 'line',
+            data: {
+              labels: sim.labels,
+              datasets: [
+                {
+                  label: '股息再投入總資產',
+                  data: sim.reinvestAssetSeries,
+                  borderColor: '#D97706',
+                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
+                  borderWidth: 3,
+                  fill: true,
+                  tension: 0.35,
+                  pointRadius: 2,
+                  pointHoverRadius: 6
+                },
+                {
+                  label: '股息領現金股票資產',
+                  data: sim.cashAssetSeries,
+                  borderColor: '#0F1C36',
+                  backgroundColor: 'transparent',
+                  borderWidth: 2.5,
+                  borderDash: [5, 4],
+                  tension: 0.35,
+                  pointRadius: 2,
+                  pointHoverRadius: 5
+                },
+                {
+                  label: '累積投入本金',
+                  data: sim.principalSeries,
+                  borderColor: '#94A3B8',
+                  backgroundColor: 'rgba(148, 163, 184, 0.15)',
+                  borderWidth: 2,
+                  fill: true,
+                  tension: 0.2,
+                  pointRadius: 0,
+                  pointHoverRadius: 4
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: {
+                legend: {
+                  position: 'top',
+                  labels: { usePointStyle: true, boxWidth: 8, font: { family: '"Noto Sans TC"', size: 12 } }
+                },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.dataset.label}：${formatCurrency(ctx.parsed.y)}`
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { maxTicksLimit: 8, font: { size: 11 } }
+                },
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: (val) => formatShortCurrency(val),
+                    font: { size: 11 }
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        // 圖表 2：每年領息現金流長條圖
+        const divCtx = document.getElementById('dividendFlowChart').getContext('2d');
+        if (dividendChart) {
+          dividendChart.data.labels = yearLabelsOnly;
+          dividendChart.data.datasets[0].data = activeDivData;
+          dividendChart.data.datasets[0].backgroundColor = state.reinvest ? '#10B981' : '#3B82F6';
+          dividendChart.update();
+        } else {
+          dividendChart = new Chart(divCtx, {
+            type: 'bar',
+            data: {
+              labels: yearLabelsOnly,
+              datasets: [
+                {
+                  label: '年度預估領息',
+                  data: activeDivData,
+                  backgroundColor: '#10B981',
+                  borderRadius: 6,
+                  maxBarThickness: 28
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const annual = ctx.parsed.y;
+                      const monthly = annual / 12;
+                      return `年領：${formatCurrency(annual)}（月均 ${formatCurrency(monthly)}）`;
+                    }
+                  }
+                }
+              },
+              scales: {
+                x: {
+                  grid: { display: false },
+                  ticks: { maxTicksLimit: 10, font: { size: 11 } }
+                },
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: (val) => formatShortCurrency(val),
+                    font: { size: 11 }
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      // ==========================================
+      // 7. 渲染逐年試算明細表
+      // ==========================================
+      function renderTable(sim) {
+        const isReinvest = state.reinvest;
+        const rowsHtml = sim.yearlyRecords.map((rec) => {
+          const annualDiv = isReinvest ? rec.yearDivReinvest : rec.yearDivCash;
+          const monthlyDiv = annualDiv / 12;
+          const endAsset = isReinvest ? rec.assetReinvest : rec.assetCash;
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors">
+              <td class="py-3 px-4 sm:px-6 font-semibold text-navy-900">第 ${rec.year} 年</td>
+              <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(rec.principal)}</td>
+              <td class="py-3 px-4 text-right font-semibold text-emerald-600">${formatCurrency(annualDiv)}</td>
+              <td class="py-3 px-4 text-right text-slate-600">${formatCurrency(monthlyDiv)}</td>
+              <td class="py-3 px-4 sm:px-6 text-right font-bold text-navy-900">${formatCurrency(endAsset)}</td>
+            </tr>
+          `;
+        }).join('');
+
+        els.scheduleTableBody.innerHTML = rowsHtml;
+      }
+
+      // ==========================================
+      // 8. 雙向綁定輸入框與滑桿事件
+      // ==========================================
+      function bindPair(inputEl, rangeEl, stateKey, minVal, maxVal) {
+        rangeEl.addEventListener('input', () => {
+          const val = parseFloat(rangeEl.value);
+          state[stateKey] = val;
+          inputEl.value = val;
+          updateUI();
+        });
+
+        inputEl.addEventListener('input', () => {
+          let val = parseFloat(inputEl.value);
+          if (isNaN(val)) return;
+          if (val < minVal) val = minVal;
+          if (val > maxVal) val = maxVal;
+          state[stateKey] = val;
+          rangeEl.value = val;
+          updateUI();
+        });
+
+        inputEl.addEventListener('blur', () => {
+          let val = parseFloat(inputEl.value);
+          if (isNaN(val) || val < minVal) val = minVal;
+          if (val > maxVal) val = maxVal;
+          state[stateKey] = val;
+          inputEl.value = val;
+          rangeEl.value = val;
+          updateUI();
+        });
+      }
+
+      bindPair(els.initialInput, els.initialRange, 'initialPrincipal', 0, 5000000);
+      bindPair(els.monthlyInput, els.monthlyRange, 'monthlyContribution', 1000, 200000);
+      bindPair(els.yearsInput, els.yearsRange, 'years', 1, 40);
+      bindPair(els.yieldInput, els.yieldRange, 'dividendYield', 0, 15);
+      bindPair(els.growthInput, els.growthRange, 'capitalGrowth', -5, 15);
+
+      // 模式切換事件
+      els.modeReinvestBtn.addEventListener('click', () => {
+        if (!state.reinvest) {
+          state.reinvest = true;
+          updateUI();
+        }
+      });
+
+      els.modeCashBtn.addEventListener('click', () => {
+        if (state.reinvest) {
+          state.reinvest = false;
+          updateUI();
+        }
+      });
+
+      // 快速情境按鈕
+      els.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const yVal = parseFloat(btn.dataset.yield);
+          const gVal = parseFloat(btn.dataset.growth);
+          state.dividendYield = yVal;
+          state.capitalGrowth = gVal;
+          els.yieldInput.value = yVal;
+          els.yieldRange.value = yVal;
+          els.growthInput.value = gVal;
+          els.growthRange.value = gVal;
+          updateUI();
+          showToast(`已套用「${btn.querySelector('div').textContent}」試算參數`);
+        });
+      });
+
+      // 重設預設值按鈕
+      els.resetBtn.addEventListener('click', () => {
+        state = { ...DEFAULT_STATE };
+        els.initialInput.value = state.initialPrincipal;
+        els.initialRange.value = state.initialPrincipal;
+        els.monthlyInput.value = state.monthlyContribution;
+        els.monthlyRange.value = state.monthlyContribution;
+        els.yearsInput.value = state.years;
+        els.yearsRange.value = state.years;
+        els.yieldInput.value = state.dividendYield;
+        els.yieldRange.value = state.dividendYield;
+        els.growthInput.value = state.capitalGrowth;
+        els.growthRange.value = state.capitalGrowth;
+        updateUI();
+        showToast('已重設為預設試算條件');
+      });
+
+      // 展開／收合明細表
+      els.toggleTableBtn.addEventListener('click', () => {
+        const isHidden = els.tableContainer.classList.contains('hidden');
+        if (isHidden) {
+          els.tableContainer.classList.remove('hidden');
+          els.toggleTableText.textContent = '收合明細';
+          els.toggleTableIcon.classList.add('rotate-180');
+          els.toggleTableBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          els.tableContainer.classList.add('hidden');
+          els.toggleTableText.textContent = '展開明細';
+          els.toggleTableIcon.classList.remove('rotate-180');
+          els.toggleTableBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // ==========================================
+      // 9. 一鍵複製試算結果（相容 iframe 與手機瀏覽器）
+      // ==========================================
+      function showToast(msg) {
+        els.toastMessage.textContent = msg;
+        els.toastNotification.classList.remove('opacity-0', 'translate-y-3');
+        els.toastNotification.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          els.toastNotification.classList.remove('opacity-100', 'translate-y-0');
+          els.toastNotification.classList.add('opacity-0', 'translate-y-3');
+        }, 2800);
+      }
+
+      els.copySummaryBtn.addEventListener('click', () => {
+        const sim = runSimulation();
+        const isReinvest = state.reinvest;
+        const activeAsset = isReinvest ? sim.finalAssetReinvest : sim.finalAssetCash;
+        const activeDiv = isReinvest ? sim.finalAnnualDivReinvest : sim.finalAnnualDivCash;
+        const monthlySalary = activeDiv / 12;
+        const bonus = Math.max(0, sim.finalAssetReinvest - sim.finalAssetCash);
+        const modeText = isReinvest ? '股息再投入（複利滾雪球）' : '股息領出現金（領息花用）';
+
+        const summaryText = [
+          `📊【我的存股複利試算結果】`,
+          `• 初始投入本金：${formatCurrency(state.initialPrincipal)}`,
+          `• 每月定期定額：${formatCurrency(state.monthlyContribution)}`,
+          `• 持續投資年限：${state.years} 年`,
+          `• 預估年配息率：${state.dividendYield.toFixed(1)}% ｜ 股價成長：${state.capitalGrowth.toFixed(1)}%`,
+          `• 試算策略模式：${modeText}`,
+          `——————————————`,
+          `💰 累積投入本金：${formatCurrency(sim.finalPrincipal)}`,
+          `🏆 期末預估總資產：${formatCurrency(activeAsset)}`,
+          `🌱 期末年領股息：${formatCurrency(activeDiv)}（約每月加薪 ${formatCurrency(monthlySalary)}）`,
+          `✨ 股息再投入複利紅利：+${formatCurrency(bonus)}`
+        ].join('\n');
+
+        // 使用 textarea + document.execCommand('copy') 確保在所有 LINE WebView 與 iframe 環境穩定運作
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = summaryText;
+        tempTextarea.setAttribute('readonly', '');
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.left = '-9999px';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+
+        try {
+          const successful = document.execCommand('copy');
+          if (successful) {
+            showToast('已複製試算摘要！可直接貼上 LINE 傳送');
+          } else {
+            showToast('複製失敗，請手動截圖分享');
+          }
+        } catch (err) {
+          showToast('複製失敗，請手動截圖分享');
+        } finally {
+          document.body.removeChild(tempTextarea);
+        }
+      });
+
+      // 初始化啟動模擬器
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
